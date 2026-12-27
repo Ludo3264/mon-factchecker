@@ -1,11 +1,14 @@
 """
-Outil EMI Expert — Version 4.3
-Mise à jour modèle : llama-3.1-8b-instant → openai/gpt-oss-20b
+Outil EMI Expert — Version 4.4
+Nouveautés : mode élève, champ source de l'affirmation, export PDF bilan,
+VERA dans l'onglet Méthode, chronomètre pendant l'analyse, Pangram + Hive Detect.
 """
 
 import re
 import json
 import io
+import time
+import html as _html
 from datetime import datetime
 
 import streamlit as st
@@ -23,64 +26,56 @@ except ImportError:
 # ===========================================================================
 SOURCES = {
     "Fact-checking": {
-        "AFP Factuel": "https://factuel.afp.com/fact-checking-search-results?search_api_fulltext=",
+        "AFP Factuel": "https://factuel.afp.com/?query=",
+        "Le Monde Décodeurs": "https://www.lemonde.fr/les-decodeurs/recherche/?search_keywords=",
+        "CheckNews (Libé)": "https://www.liberation.fr/checknews/recherche/?q=",
         "Les Surligneurs": "https://www.lessurligneurs.eu/?s=",
-        "The conversation": "https://theconversation.com/fr/search?q=",
-        "CheckNews (Libé)": "https://www.liberation.fr/checknews/",
-        "Hoaxbuster": "https://www.hoaxbuster.com/search/results",
-        "Les observateurs": "https://observers.france24.com/fr/tag/intox/",
-        "Vrai ou faux (France info)": "https://www.franceinfo.fr/vrai-ou-fake",
-        "La vérification (Le figaro)": "https://www.lefigaro.fr/dossier/la-verification/",
-        "Le Monde Décodeurs": "https://www.lemonde.fr/les-decodeurs/",
-        "Snopes": "https://www.snopes.com/",
     },
     "Médias, Réseaux Sociaux & Culture": {
-        "Arcom (Régulation)": "https://www.arcom.fr/",
-        "Le Monde Culture": "https://www.lemonde.fr/culture/",
+        "Arcom (Régulation)": "https://www.arcom.fr/recherche?q=",
+        "Le Monde Culture": "https://www.lemonde.fr/culture/recherche/?search_keywords=",
     },
     "Sport": {
-        "Le Monde Sport": "https://www.lemonde.fr/sport/",
-        "L'Équipe": "https://www.lequipe.fr/",
+        "Le Monde Sport": "https://www.lemonde.fr/sport/recherche/?search_keywords=",
+        "L'Équipe": "https://www.lequipe.fr/recherche/?q=",
     },
     "Environnement & Planète": {
-        "Le Monde Planète": "https://www.lemonde.fr/planete/",
-        "Météo-France": "https://meteofrance.com/",
-        "Our World in Data": "https://ourworldindata.org/",
+        "Le Monde Planète": "https://www.lemonde.fr/planete/recherche/?search_keywords=",
+        "Météo-France": "https://meteofrance.com/recherche?q=",
+        "Our World in Data": "https://ourworldindata.org/search?q=",
     },
     "Société, Laïcité & Genre": {
         "Vie Publique": "https://www.vie-publique.fr/recherche?q=",
-        "HCE (Genre/Égalité)": "https://www.haut-conseil-egalite.gouv.fr/",
-        "Défenseur des Droits": "https://www.defenseurdesdroits.fr/",
+        "HCE (Genre/Égalité)": "https://www.haut-conseil-egalite.gouv.fr/spip.php?page=recherche&recherche=",
+        "Défenseur des Droits": "https://www.defenseurdesdroits.fr/fr/recherche?key=",
     },
     "Santé": {
-        "Le Monde Sciences": "https://www.lemonde.fr/sciences/",
-        "INSERM": "https://www.inserm.fr/?s=",
-        "OMS": "https://www.who.int/fr/home/search-results?indexCatalogue=genericsearchindex1&q=",
-        "Vidal (médicaments)": "https://www.vidal.fr/recherche.html?query=",
+        "Le Monde Sciences": "https://www.lemonde.fr/sciences/recherche/?search_keywords=",
+        "INSERM": "https://www.inserm.fr/recherche/?q=",
+        "OMS": "https://www.who.int/fr/search?q=",
+        "Vidal (médicaments)": "https://www.vidal.fr/recherche/?q=",
     },
     "Éducation & École": {
-        "Le Monde Éducation": "https://www.lemonde.fr/education/",
-        "Ministère Éd.": "https://www.education.gouv.fr/",
+        "Le Monde Éducation": "https://www.lemonde.fr/education/recherche/?search_keywords=",
+        "Ministère Éd.": "https://www.education.gouv.fr/recherche?q=",
     },
     "Politique & Institutions": {
-        "Le Monde Politique": "https://www.lemonde.fr/politique/",
+        "Le Monde Politique": "https://www.lemonde.fr/politique/recherche/?search_keywords=",
         "Vie Publique": "https://www.vie-publique.fr/recherche?q=",
-        "Sénat": "https://www.senat.fr/",
-        "Légifrance": "https://www.legifrance.gouv.fr/search/all?tab_selection=all&query=",
-        "Ministère de l'Agriculture": "https://agriculture.gouv.fr/",
+        "Sénat": "https://www.senat.fr/recherche/index.html?query=",
     },
     "Économie & Emploi": {
-        "Le Monde Éco": "https://www.lemonde.fr/economie/",
-        "INSEE": "https://www.insee.fr/fr/accueil",
-        "Banque de France": "https://www.banque-france.fr/",
-        "Agreste (Stats Agricoles)": "https://agreste.agriculture.gouv.fr/",
+        "Le Monde Éco": "https://www.lemonde.fr/economie/recherche/?search_keywords=",
+        "INSEE": "https://www.insee.fr/fr/recherche?q=",
+        "Banque de France": "https://www.banque-france.fr/fr/recherche?q=",
     },
     "International": {
-        "Le Monde International": "https://www.lemonde.fr/international/",
-        "ONU Info": "https://news.un.org/fr/",
-        "BBC Afrique": "https://www.bbc.com/afrique",
+        "Le Monde International": "https://www.lemonde.fr/international/recherche/?search_keywords=",
+        "ONU Info": "https://news.un.org/fr/search/",
+        "BBC Afrique": "https://www.bbc.com/afrique/search?q=",
     },
 }
+
 # Mots-clés courts → modèle léger ; questions complexes → modèle lourd
 MODEL_SIMPLE = "openai/gpt-oss-20b"
 MODEL_FULL   = "openai/gpt-oss-120b"
@@ -186,7 +181,8 @@ def get_expert_analysis(query: str, web_context: str = "", lang: str = "fr") -> 
     model = choose_model(query)
 
     lang_instruction = (
-        "Réponds obligatoirement en français, même si l'affirmation testée est en anglais."
+        "Réponds en français." if lang == "fr"
+        else "Answer in English."
     )
 
     web_block = ""
@@ -262,6 +258,42 @@ def add_to_history(query: str, cat: str, verdict: str, analysis: str, model: str
     })
 
 
+def export_bilan_html(query: str, source: str, verdict: str, user_bilan: str, analysis: str) -> str:
+    """Génère un bilan HTML prêt à imprimer / sauvegarder en PDF via le navigateur."""
+    query, source, user_bilan, analysis = (_html.escape(str(x)) for x in (query, source, user_bilan, analysis))
+    color_map = {"VRAI": "#43a047", "FAUX": "#e53935", "INCERTAIN": "#fb8c00"}
+    color = color_map.get(verdict, "#888888")
+    date_str = datetime.now().strftime("%d/%m/%Y %H:%M")
+    source_line = f"<p><strong>Source :</strong> {source}</p>" if source != _html.escape("— Non précisé —") else ""
+    return f"""<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Bilan EMI — {date_str}</title>
+<style>
+  body {{ font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; color: #222; }}
+  h1 {{ color: #1a3a5c; border-bottom: 2px solid #2e86de; padding-bottom: 8px; }}
+  .verdict {{ background: {color}20; border-left: 6px solid {color}; padding: 12px 18px;
+              border-radius: 8px; font-size: 1.3rem; font-weight: bold; color: {color}; margin: 20px 0; }}
+  .section {{ background: #f5f5f5; border-radius: 8px; padding: 16px; margin: 16px 0; }}
+  .section h3 {{ margin-top: 0; color: #1565c0; }}
+  .ia {{ background: {color}12; border-left: 5px solid {color}; }}
+  .ia h3 {{ color: {color}; }}
+  pre {{ white-space: pre-wrap; font-family: Arial, sans-serif; font-size: 0.92rem; }}
+  .footer {{ font-size: 0.8rem; color: #888; text-align: center; margin-top: 40px; }}
+  @media print {{ body {{ margin: 20px; }} }}
+</style></head><body>
+<h1>🛡️ Bilan d'analyse EMI</h1>
+<p><strong>Date :</strong> {date_str}</p>
+<p><strong>Affirmation analysée :</strong> {query}</p>
+{source_line}
+<div class="verdict">Verdict IA : {verdict or "NON DÉTERMINÉ"}</div>
+<div class="section"><h3>👤 Votre bilan</h3><pre>{user_bilan}</pre></div>
+<div class="section ia"><h3>🤖 Analyse méthodologique (IA)</h3><pre>{analysis}</pre></div>
+<p style="color:#e53935;font-size:0.9rem;">⚠️ Cette analyse IA est un guide méthodologique, pas une vérité absolue.
+Croisez toujours avec les sources institutionnelles.</p>
+<div class="footer">Outil EMI Expert v4.4 · Groq + Tavily</div>
+</body></html>"""
+
+
 def export_history_txt() -> str:
     """Génère un export texte de l'historique."""
     lines = [f"=== ATELIER EMI — Export {datetime.now().strftime('%d/%m/%Y %H:%M')} ===\n"]
@@ -284,16 +316,19 @@ st.set_page_config(page_title="Outil EMI Expert", layout="wide", page_icon="🛡
 with st.sidebar:
     st.markdown("## ⚙️ Paramètres")
 
-    # Mode animateur
+    # Mode animateur / Mode élève
     mode_animateur = st.toggle("🎓 Mode animateur", value=False,
         help="Affiche l'historique complet de toutes les analyses en bas de page.")
+    mode_eleve = st.toggle("🎒 Mode élève", value=False,
+        help="Masque les informations techniques (modèle IA, quotas) pour simplifier l'interface.")
 
-    # Tavily status
+    # Tavily status (masqué en mode élève)
     tavily_key = st.secrets.get("TAVILY_API_KEY", "")
-    if TAVILY_AVAILABLE and tavily_key:
-        st.success("🌐 Recherche web : **activée** (Tavily)")
-    else:
-        st.warning("🌐 Recherche web : **désactivée**\nAjoutez `TAVILY_API_KEY` dans vos secrets Streamlit pour activer.")
+    if not mode_eleve:
+        if TAVILY_AVAILABLE and tavily_key:
+            st.success("🌐 Recherche web : **activée** (Tavily)")
+        else:
+            st.warning("🌐 Recherche web : **désactivée**\nAjoutez `TAVILY_API_KEY` dans vos secrets Streamlit pour activer.")
 
     st.markdown("---")
 
@@ -324,7 +359,7 @@ with st.sidebar:
             st.rerun()
 
     st.markdown("---")
-    st.caption("v4.3 · Groq + Tavily · EMI")
+    st.caption("v4.4 · Groq + Tavily · EMI")
 
 
 # ── Titre principal ──────────────────────────────────────────────────────────
@@ -350,15 +385,22 @@ with tab1:
             height=100,
             placeholder="Ex : « Les vaccins contiennent des puces électroniques »",
         )
+        source_affirmation = st.selectbox(
+            "📍 Où avez-vous vu cette affirmation ?",
+            ["— Non précisé —", "WhatsApp / SMS", "Facebook", "Instagram", "TikTok",
+             "X (Twitter)", "YouTube", "Site web", "Email", "Bouche à oreille", "Autre"],
+            help="Optionnel — enrichit l'export de session.",
+        )
 
     with col_info:
-        st.markdown("##### 🤖 Modèle sélectionné")
-        if user_input.strip():
-            m = choose_model(user_input)
-            label = "GPT OSS 120B — Analyse complète" if m == MODEL_FULL else "GPT OSS 20B — Analyse rapide"
-            st.info(label)
-        else:
-            st.caption("Saisissez une affirmation pour voir le modèle.")
+        if not mode_eleve:
+            st.markdown("##### 🤖 Modèle sélectionné")
+            if user_input.strip():
+                m = choose_model(user_input)
+                label = "GPT OSS 120B — Analyse complète" if m == MODEL_FULL else "GPT OSS 20B — Analyse rapide"
+                st.info(label)
+            else:
+                st.caption("Saisissez une affirmation pour voir le modèle.")
         st.markdown("##### 📊 Session")
         st.metric("Analyses effectuées", len(st.session_state.get("history", [])))
 
@@ -378,23 +420,28 @@ with tab1:
                 with st.spinner("🌐 Recherche web en temps réel…"):
                     web_context, web_sources = fetch_web_context(user_input)
 
-            # Étape 2 : analyse IA
+            # Étape 2 : analyse IA + chronomètre
+            chrono_placeholder = st.empty()
+            t_start = time.time()
             with st.spinner("🤖 Analyse en cours…"):
                 try:
                     analysis_raw, model_used = get_expert_analysis(
                         user_input, web_context=web_context, lang=lang
                     )
+                    t_elapsed = time.time() - t_start
                     analysis = strip_urls(analysis_raw)
                     verdict = extract_verdict(analysis)
                     add_to_history(user_input, cat_selection, verdict, analysis, model_used)
                     st.session_state.update({
                         "user_input": user_input,
                         "cat": cat_selection,
+                        "source_affirmation": source_affirmation,
                         "analysis": analysis,
                         "step": 1,
                         "web_context": web_context,
                         "web_sources": web_sources,
                         "model_used": model_used,
+                        "t_elapsed": t_elapsed,
                     })
                 except Exception as e:
                     st.error(
@@ -407,7 +454,11 @@ with tab1:
     if st.session_state.get("step") == 1:
 
         model_used = st.session_state.get("model_used", "")
-        st.caption(f"Modèle utilisé : `{model_used}`")
+        t_elapsed = st.session_state.get("t_elapsed", 0)
+        if not mode_eleve:
+            st.caption(f"Modèle utilisé : `{model_used}` · ⏱️ Analyse générée en {t_elapsed:.1f}s")
+        else:
+            st.caption(f"⏱️ Analyse générée en {t_elapsed:.1f}s — Un journaliste prendrait plusieurs heures.")
 
         # Sources web Tavily (si disponibles)
         web_sources = st.session_state.get("web_sources", [])
@@ -425,18 +476,15 @@ with tab1:
         # Sources institutionnelles
         st.markdown(f"### 🔗 Sources institutionnelles — *{st.session_state.cat}*")
         st.caption(
-        "ℹ️ Ces sources fournissent le **cadre légal et institutionnel** du domaine. "
-        "Pour fact-checker une affirmation précise, utilisez DuckDuckGo ou Qwant ci-dessous."
+            "ℹ️ Ces sources fournissent le **cadre légal et institutionnel** du domaine. "
+            "Pour fact-checker une affirmation précise, utilisez DuckDuckGo ou Qwant ci-dessous."
         )
         sources_cat = SOURCES[st.session_state.cat]
         cols = st.columns(len(sources_cat))
         encoded_q = st.session_state.user_input.replace(" ", "+")
         for i, (name, base_url) in enumerate(sources_cat.items()):
-            if base_url.endswith("=") or base_url.endswith("?"):
-                link_url = f"{base_url}{encoded_q}"
-            else:
-                link_url = base_url
-            cols[i].link_button(name, link_url)
+            cols[i].link_button(name, f"{base_url}{encoded_q}")
+
         # Moteurs vie privée
         st.markdown("---")
         st.markdown("#### 🌐 Recherche libre (moteurs respectueux de la vie privée)")
@@ -505,15 +553,31 @@ with tab1:
 
                 export_single = (
                     f"Affirmation : {st.session_state.user_input}\n"
+                    f"Source : {st.session_state.get('source_affirmation', '—')}\n"
                     f"Verdict IA : {verdict or 'NON DÉTERMINÉ'}\n"
                     f"Votre bilan : {user_bilan}\n\n"
                     f"--- Analyse IA ---\n{clean.strip()}"
                 )
-                st.download_button(
-                    "📥 Télécharger cette analyse (.txt)",
+                dl1, dl2 = st.columns(2)
+                dl1.download_button(
+                    "📥 Télécharger (.txt)",
                     data=export_single.encode("utf-8"),
                     file_name=f"analyse_emi_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt",
                     mime="text/plain",
+                )
+                bilan_html = export_bilan_html(
+                    st.session_state.user_input,
+                    st.session_state.get("source_affirmation", "— Non précisé —"),
+                    verdict or "NON DÉTERMINÉ",
+                    user_bilan,
+                    clean.strip(),
+                )
+                dl2.download_button(
+                    "🖨️ Exporter pour impression (HTML→PDF)",
+                    data=bilan_html.encode("utf-8"),
+                    file_name=f"bilan_emi_{datetime.now().strftime('%Y%m%d_%H%M%S')}.html",
+                    mime="text/html",
+                    help="Ouvrez le fichier dans votre navigateur puis Fichier → Imprimer → Enregistrer en PDF",
                 )
 
 
@@ -551,9 +615,10 @@ Avant de lancer une recherche inversée, posez-vous ces **5 questions** :
 
     st.markdown("---")
     st.markdown("#### 🤖 Détecter une image IA générée")
-    c1, c2 = st.columns(2)
+    c1, c2, c3 = st.columns(3)
     c1.link_button("AI or Not", "https://www.aiornot.com/")
-    c2.link_button("Hive Moderation", "https://hivemoderation.com/ai-generated-content-detection")
+    c2.link_button("Hive Detect", "https://hivedetect.ai/")
+    c3.link_button("Pangram", "https://www.pangram.com/")
 
     st.info(
         "💡 **Rappel** : une image peut être authentique mais utilisée hors contexte. "
@@ -645,6 +710,18 @@ Le modèle est sélectionné automatiquement selon la complexité de l'affirmati
         "https://kit-esprit-critique.vercel.app",
         use_container_width=True,
     )
+
+    st.markdown("---")
+    st.markdown("### 📞 VERA — Vérification par WhatsApp ou téléphone")
+    st.caption(
+        "**VERA** (ONG LaRéponse.Tech) est une IA spécialisée dans la vérification d'information, "
+        "qui s'appuie sur de nombreux sites de fact-checking. Elle répond en quelques secondes "
+        "par WhatsApp ou téléphone — sans application à installer."
+    )
+    c1, c2 = st.columns(2)
+    c1.link_button("💬 Contacter VERA sur WhatsApp", "https://wa.me/33974991295")
+    c2.link_button("🌐 Site de VERA (askvera.org)", "https://www.askvera.org")
+    st.caption("📞 Ou par téléphone : **09 74 99 12 95** (France, appel gratuit)")
 
 
 # ── MODE ANIMATEUR ────────────────────────────────────────────────────────────
