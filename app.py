@@ -564,6 +564,17 @@ with tab1:
         kw = kw.strip() or extract_keywords(st.session_state.user_input)
         encoded_kw = quote_plus(kw)                              # mots-clés → sites de vérification
         encoded_q = quote_plus(st.session_state.user_input)      # phrase entière → moteurs généralistes
+        # Recherche groupée EN PREMIER : une seule requête dans plusieurs sites de vérification
+        FACT_SITES = ["factuel.afp.com", "lemonde.fr", "francetvinfo.fr", "franceinfo.fr", "liberation.fr",
+                      "lessurligneurs.eu", "observers.france24.com", "20minutes.fr", "tf1info.fr"]
+        q_group = quote_plus(kw + " " + " OR ".join(f"site:{d}" for d in FACT_SITES))
+        st.link_button(
+            "⭐ Recherche groupée dans les sites de vérification (recommandée en premier)",
+            f"https://www.google.com/search?q={q_group}&udm=14",
+        )
+        st.caption("Vérificateurs interrogés : AFP Factuel, Le Monde (Décodeurs), franceinfo (Vrai ou faux), "
+                   "Libération (CheckNews), Les Surligneurs, Les Observateurs de France 24, 20 Minutes, TF1 Info.")
+        st.markdown("**Ou site par site :**")
         sources_cat = SOURCES[st.session_state.cat]
         cols = st.columns(len(sources_cat))
         for i, (name, base_url) in enumerate(sources_cat.items()):
@@ -578,17 +589,8 @@ with tab1:
             st.caption("🔎 Ces boutons lancent une recherche (moteur Brave) limitée au site choisi, avec les mots-clés "
                        "ci-dessus. Pas de résultat ? Réduisez les mots-clés à 2 ou 3.")
 
-        # Recherche groupée : une seule requête dans plusieurs sites de vérification
-        # (même méthode que « Info ou intox ? » : onglet Web de Google, « site: » reliés par OR, sans parenthèses)
-        FACT_SITES = ["factuel.afp.com", "lemonde.fr", "francetvinfo.fr", "franceinfo.fr", "liberation.fr",
-                      "lessurligneurs.eu", "observers.france24.com", "20minutes.fr", "tf1info.fr"]
-        q_group = quote_plus(kw + " " + " OR ".join(f"site:{d}" for d in FACT_SITES))
-        st.link_button(
-            "🔎 Chercher dans les sites de vérification (une seule recherche, via Google)",
-            f"https://www.google.com/search?q={q_group}&udm=14",
-        )
-        st.caption("Si un bouton ci-dessus n'affiche rien, c'est que ce site n'a pas traité le sujet "
-                   "ou que ses mots de recherche diffèrent : essayez 2 ou 3 mots-clés seulement.")
+        st.caption("Aucun résultat sur un site ne prouve rien : il n'a peut-être pas traité le sujet. "
+                   "Essayez les autres sources et modifiez les mots-clés (2 ou 3 suffisent).")
 
         # Moteurs vie privée
         st.markdown("---")
