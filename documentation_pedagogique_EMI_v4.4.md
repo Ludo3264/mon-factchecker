@@ -16,7 +16,8 @@
 > **Changements en v4.4** : mode élève, champ « Où avez-vous vu cette affirmation ? »,
 > chronomètre d'analyse, export HTML imprimable en PDF, VERA dans l'onglet Méthode,
 > Hive Detect (nouveau lien direct) et Pangram dans l'onglet Image — voir les
-> Parties 6, 7, 8, 9 et 10.
+> Parties 5, 6, 7, 8, 9 et 10. **Corrections** : réponse de l'IA toujours en français
+> (Partie 5) et recherches des boutons de sources par mots-clés (Partie 8).
 
 ---
 
@@ -352,6 +353,16 @@ STRUCTURE OBLIGATOIRE :
 >
 > `.choices[0].message.content` : récupère le texte de la première (et unique) réponse.
 
+### Correction v4.4 : la réponse est toujours en français
+
+> **Le problème** : `detect_lang()` ne compte que 10 petits mots français (« les », « des »,
+> « pour »…). Une phrase courte comme « L'arrestation du neveu d'Emmanuel Macron au Burkina
+> Faso » n'en contient aucun : elle était prise pour de l'anglais et l'IA recevait la consigne
+> `Answer in English`.
+> **La correction** : la consigne est maintenant toujours « réponds obligatoirement en français »,
+> répétée dans le message de l'utilisateur. En filet de sécurité, si la réponse reste en anglais,
+> elle est traduite une fois automatiquement (un appel Groq supplémentaire, rare).
+
 ---
 
 ## PARTIE 6 — Historique et export (lignes 243 à 270)
@@ -509,6 +520,24 @@ label = "GPT OSS 120B — Analyse complète" if m == MODEL_FULL else "GPT OSS 20
 > Affiche le bandeau coloré avec du HTML/CSS inline.
 > `{color}20` : le `20` à la fin d'un code couleur hexadécimal définit la transparence
 > (20 en hexadécimal = ~12% d'opacité). Effet "fond très léger de la même couleur".
+
+### Correction v4.4 : recherches par mots-clés (`extract_keywords()`)
+
+```python
+kw = st.text_input("🔎 Mots-clés utilisés pour les recherches (modifiables)", key="kw_input")
+encoded_kw = quote_plus(kw)
+```
+> **Le problème** : les boutons de sources recevaient la phrase entière, sans encoder les
+> apostrophes ni les accents. Les sites de vérification cherchent **tous** les mots à la fois :
+> une phrase entière ne renvoie presque jamais de résultat.
+> **La correction** : `extract_keywords()` garde 3 à 6 mots utiles (noms propres, sigles,
+> nombres, puis mots les plus longs) et supprime les mots vides. Exemple :
+> « L'arrestation du neveu d'Emmanuel Macron au Burkina Faso » devient
+> « arrestation neveu Emmanuel Macron Burkina Faso ». L'utilisateur peut **modifier** ces
+> mots-clés dans le champ avant de cliquer. `quote_plus()` encode correctement les caractères
+> spéciaux. Les moteurs généralistes (DuckDuckGo, Qwant, Brave) reçoivent la phrase entière.
+> Un bouton « Chercher dans les sites de vérification » lance une seule recherche Google
+> (`site:` reliés par `OR`, onglet Web) ; la liste est dans `FACT_SITES`.
 
 ---
 

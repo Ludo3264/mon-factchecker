@@ -9,6 +9,7 @@ import json
 import io
 import time
 import html as _html
+from urllib.parse import quote_plus
 from datetime import datetime
 
 import streamlit as st
@@ -127,6 +128,33 @@ def reset_session():
         st.session_state.pop(key, None)
 
 
+_STOP_FR = set("""le la les l un une des du de d au aux ce cet cette ces et ou où mais donc or ni car que qui quoi dont
+ne pas plus en dans sur sous avec sans pour par il elle ils elles on je tu nous vous se sa son ses leur leurs est sont
+été être a ont avait fait très aussi comme si y mon ma mes ton ta tes notre votre entre vers chez selon après avant
+depuis cela ça c qu s n m t j""".split())
+
+
+def extract_keywords(query: str, max_words: int = 6) -> str:
+    """
+    Réduit une phrase à 3-6 mots utiles pour les moteurs de recherche des sites
+    de vérification (qui cherchent TOUS les mots : une phrase entière ne renvoie rien).
+    Priorité aux noms propres, sigles et nombres, puis aux mots les plus longs.
+    """
+    tokens = re.findall(r"[A-Za-zÀ-ÖØ-öø-ÿ0-9]+", query.replace("\u2019", "'"))
+    cands, seen = [], set()
+    for i, tok in enumerate(tokens):
+        low = tok.lower()
+        if low in _STOP_FR or low in seen:
+            continue
+        if not (len(tok) >= 3 or (tok.isupper() and len(tok) >= 2)):
+            continue
+        seen.add(low)
+        proper = (tok[0].isupper() and i > 0) or tok.isupper() or tok.isdigit()
+        cands.append((i, tok, 2 if proper else 1))
+    best = sorted(cands, key=lambda c: (-c[2], -len(c[1]), c[0]))[:max_words]
+    return " ".join(tok for _, tok, _ in sorted(best, key=lambda c: c[0]))
+
+
 def detect_lang(text: str) -> str:
     """Détection heuristique très légère FR / EN / autre."""
     fr_markers = ['est', 'les', 'des', 'que', 'une', 'pour', 'dans', 'pas', 'sur', 'avec']
@@ -180,9 +208,12 @@ def get_expert_analysis(query: str, web_context: str = "", lang: str = "fr") -> 
     current_date = datetime.now().strftime("%d %B %Y")
     model = choose_model(query)
 
+    # L'outil s'adresse à un public francophone : la réponse est TOUJOURS en français,
+    # même si l'affirmation ou le contexte web sont en anglais. (detect_lang ne sert plus
+    # à choisir la langue : il prenait pour de l'anglais toute phrase française courte.)
     lang_instruction = (
-        "Réponds en français." if lang == "fr"
-        else "Answer in English."
+        "LANGUE : réponds OBLIGATOIREMENT et UNIQUEMENT en français, quelle que soit la langue "
+        "de l'affirmation ou du contexte web. Ne réponds jamais en anglais."
     )
 
     web_block = ""
@@ -232,13 +263,34 @@ STRUCTURE OBLIGATOIRE (exactement ces 4 blocs, dans cet ordre) :
     completion = client.chat.completions.create(
         messages=[
             {"role": "system", "content": system_prompt},
-            {"role": "user", "content": query},
+            {"role": "user", "content": f"Affirmation à analyser (réponds en français) : {query}"},
         ],
         model=model,
         temperature=0.15,
         max_tokens=900,
     )
-    return completion.choices[0].message.content, model
+    text = completion.choices[0].message.content or ""
+
+    # Filet de sécurité : si malgré tout la réponse est en anglais, on la fait traduire une fois.
+    if text and detect_lang(text) == "en":
+        try:
+            fix = client.chat.completions.create(
+                messages=[
+                    {"role": "system", "content": (
+                        "Traduis fidèlement ce texte en français. Conserve exactement la structure, "
+                        "les numéros et la ligne « [VERDICT] : VRAI / FAUX / INCERTAIN » "
+                        "(ces trois mots restent en français, en majuscules). N'ajoute rien."
+                    )},
+                    {"role": "user", "content": text},
+                ],
+                model=model,
+                temperature=0,
+                max_tokens=900,
+            )
+            text = fix.choices[0].message.content or text
+        except Exception:
+            pass  # on garde la réponse d'origine plutôt que de bloquer l'utilisateur
+    return text, model
 
 
 # ===========================================================================
@@ -436,6 +488,7 @@ with tab1:
                         "user_input": user_input,
                         "cat": cat_selection,
                         "source_affirmation": source_affirmation,
+                        "kw_input": extract_keywords(user_input),
                         "analysis": analysis,
                         "step": 1,
                         "web_context": web_context,
@@ -479,11 +532,31 @@ with tab1:
             "ℹ️ Ces sources fournissent le **cadre légal et institutionnel** du domaine. "
             "Pour fact-checker une affirmation précise, utilisez DuckDuckGo ou Qwant ci-dessous."
         )
+        kw = st.text_input(
+            "🔎 Mots-clés utilisés pour les recherches (modifiables)",
+            key="kw_input",
+            help="Les sites de vérification cherchent TOUS les mots : une phrase entière ne renvoie "
+                 "souvent rien. 3 à 6 mots-clés (noms propres, sujet) donnent de meilleurs résultats.",
+        )
+        kw = kw.strip() or extract_keywords(st.session_state.user_input)
+        encoded_kw = quote_plus(kw)                              # mots-clés → sites de vérification
+        encoded_q = quote_plus(st.session_state.user_input)      # phrase entière → moteurs généralistes
         sources_cat = SOURCES[st.session_state.cat]
         cols = st.columns(len(sources_cat))
-        encoded_q = st.session_state.user_input.replace(" ", "+")
         for i, (name, base_url) in enumerate(sources_cat.items()):
-            cols[i].link_button(name, f"{base_url}{encoded_q}")
+            cols[i].link_button(name, f"{base_url}{encoded_kw}")
+
+        # Recherche groupée : une seule requête dans plusieurs sites de vérification
+        # (même méthode que « Info ou intox ? » : onglet Web de Google, « site: » reliés par OR, sans parenthèses)
+        FACT_SITES = ["factuel.afp.com", "lemonde.fr", "francetvinfo.fr", "liberation.fr",
+                      "lessurligneurs.eu", "observers.france24.com", "20minutes.fr", "tf1info.fr"]
+        q_group = quote_plus(kw + " " + " OR ".join(f"site:{d}" for d in FACT_SITES))
+        st.link_button(
+            "🔎 Chercher dans les sites de vérification (une seule recherche, via Google)",
+            f"https://www.google.com/search?q={q_group}&udm=14",
+        )
+        st.caption("Si un bouton ci-dessus n'affiche rien, c'est que ce site n'a pas traité le sujet "
+                   "ou que ses mots de recherche diffèrent : essayez 2 ou 3 mots-clés seulement.")
 
         # Moteurs vie privée
         st.markdown("---")
