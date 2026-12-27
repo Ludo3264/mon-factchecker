@@ -542,8 +542,19 @@ encoded_kw = quote_plus(kw)
 > et Les Surligneurs, alors que Google n'indexait pas bien l'article récent de Libération —, définie dans le
 > dictionnaire `SITE_FILTER` (en haut du fichier). Pour ajouter un site : une ligne
 > `"Nom du bouton": "domaine.fr"`.
-> Un bouton « Chercher dans les sites de vérification » lance une seule recherche Google
-> (`site:` reliés par `OR`, onglet Web) ; la liste est dans `FACT_SITES`.
+> `SITE_FILTER` couvre AFP Factuel, Le Monde Décodeurs, CheckNews, Les Surligneurs, Hoaxbuster,
+> Les observateurs et Vrai ou faux (France info). Les autres boutons gardent leur adresse
+> d'origine : les mots-clés ne sont ajoutés qu'aux adresses qui finissent par `=` ou `?`
+> (adresses de recherche) ; une page d'accueil est ouverte telle quelle.
+> **Recherche groupée en premier** : le bouton « ⭐ Recherche groupée dans les sites de vérification
+> (recommandée en premier) » lance une seule recherche Google (`site:` reliés par `OR`, onglet Web) ;
+> la liste est dans `FACT_SITES`. Les noms des vérificateurs interrogés sont affichés sous le bouton.
+> **Boutons « site par site »** : affichés sur **une seule ligne défilante** (horizontalement, y compris
+> sur smartphone), avec le nom complet. Ce sont des liens HTML stylisés (classe CSS `.src-row`) et non
+> des `st.link_button` : ils s'ouvrent dans un nouvel onglet.
+> Légende affichée : « Aucun résultat sur un site ne prouve rien : il n'a peut-être pas traité le sujet. »
+> (une absence d'article n'est pas une preuve : exemple pédagogique avec l'affirmation sur le neveu de
+> Macron, traitée seulement par Les Surligneurs).
 
 ---
 
