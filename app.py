@@ -27,53 +27,62 @@ except ImportError:
 # ===========================================================================
 SOURCES = {
     "Fact-checking": {
-        "AFP Factuel": "https://factuel.afp.com/?query=",
-        "Le Monde Décodeurs": "https://www.lemonde.fr/les-decodeurs/recherche/?search_keywords=",
-        "CheckNews (Libé)": "https://www.liberation.fr/checknews/recherche/?q=",
+        "AFP Factuel": "https://factuel.afp.com/fact-checking-search-results?search_api_fulltext=",
         "Les Surligneurs": "https://www.lessurligneurs.eu/?s=",
+        "The conversation": "https://theconversation.com/fr/search?q=",
+        "CheckNews (Libé)": "https://www.liberation.fr/checknews/",
+        "Hoaxbuster": "https://www.hoaxbuster.com/search/results",
+        "Les observateurs": "https://observers.france24.com/fr/tag/intox/",
+        "Vrai ou faux (France info)": "https://www.franceinfo.fr/vrai-ou-fake",
+        "La vérification (Le figaro)": "https://www.lefigaro.fr/dossier/la-verification/",
+        "Le Monde Décodeurs": "https://www.lemonde.fr/les-decodeurs/",
+        "Snopes": "https://www.snopes.com/",
     },
     "Médias, Réseaux Sociaux & Culture": {
-        "Arcom (Régulation)": "https://www.arcom.fr/recherche?q=",
-        "Le Monde Culture": "https://www.lemonde.fr/culture/recherche/?search_keywords=",
+        "Arcom (Régulation)": "https://www.arcom.fr/",
+        "Le Monde Culture": "https://www.lemonde.fr/culture/",
     },
     "Sport": {
-        "Le Monde Sport": "https://www.lemonde.fr/sport/recherche/?search_keywords=",
-        "L'Équipe": "https://www.lequipe.fr/recherche/?q=",
+        "Le Monde Sport": "https://www.lemonde.fr/sport/",
+        "L'Équipe": "https://www.lequipe.fr/",
     },
     "Environnement & Planète": {
-        "Le Monde Planète": "https://www.lemonde.fr/planete/recherche/?search_keywords=",
-        "Météo-France": "https://meteofrance.com/recherche?q=",
-        "Our World in Data": "https://ourworldindata.org/search?q=",
+        "Le Monde Planète": "https://www.lemonde.fr/planete/",
+        "Météo-France": "https://meteofrance.com/",
+        "Our World in Data": "https://ourworldindata.org/",
     },
     "Société, Laïcité & Genre": {
         "Vie Publique": "https://www.vie-publique.fr/recherche?q=",
-        "HCE (Genre/Égalité)": "https://www.haut-conseil-egalite.gouv.fr/spip.php?page=recherche&recherche=",
-        "Défenseur des Droits": "https://www.defenseurdesdroits.fr/fr/recherche?key=",
+        "HCE (Genre/Égalité)": "https://www.haut-conseil-egalite.gouv.fr/",
+        "Défenseur des Droits": "https://www.defenseurdesdroits.fr/",
     },
     "Santé": {
-        "Le Monde Sciences": "https://www.lemonde.fr/sciences/recherche/?search_keywords=",
-        "INSERM": "https://www.inserm.fr/recherche/?q=",
-        "OMS": "https://www.who.int/fr/search?q=",
-        "Vidal (médicaments)": "https://www.vidal.fr/recherche/?q=",
+        "Le Monde Sciences": "https://www.lemonde.fr/sciences/",
+        "INSERM": "https://www.inserm.fr/?s=",
+        "OMS": "https://www.who.int/fr/home/search-results?indexCatalogue=genericsearchindex1&q=",
+        "Vidal (médicaments)": "https://www.vidal.fr/recherche.html?query=",
     },
     "Éducation & École": {
-        "Le Monde Éducation": "https://www.lemonde.fr/education/recherche/?search_keywords=",
-        "Ministère Éd.": "https://www.education.gouv.fr/recherche?q=",
+        "Le Monde Éducation": "https://www.lemonde.fr/education/",
+        "Ministère Éd.": "https://www.education.gouv.fr/",
     },
     "Politique & Institutions": {
-        "Le Monde Politique": "https://www.lemonde.fr/politique/recherche/?search_keywords=",
+        "Le Monde Politique": "https://www.lemonde.fr/politique/",
         "Vie Publique": "https://www.vie-publique.fr/recherche?q=",
-        "Sénat": "https://www.senat.fr/recherche/index.html?query=",
+        "Sénat": "https://www.senat.fr/",
+        "Légifrance": "https://www.legifrance.gouv.fr/search/all?tab_selection=all&query=",
+        "Ministère de l'Agriculture": "https://agriculture.gouv.fr/",
     },
     "Économie & Emploi": {
-        "Le Monde Éco": "https://www.lemonde.fr/economie/recherche/?search_keywords=",
-        "INSEE": "https://www.insee.fr/fr/recherche?q=",
-        "Banque de France": "https://www.banque-france.fr/fr/recherche?q=",
+        "Le Monde Éco": "https://www.lemonde.fr/economie/",
+        "INSEE": "https://www.insee.fr/fr/accueil",
+        "Banque de France": "https://www.banque-france.fr/",
+        "Agreste (Stats Agricoles)": "https://agreste.agriculture.gouv.fr/",
     },
     "International": {
-        "Le Monde International": "https://www.lemonde.fr/international/recherche/?search_keywords=",
-        "ONU Info": "https://news.un.org/fr/search/",
-        "BBC Afrique": "https://www.bbc.com/afrique/search?q=",
+        "Le Monde International": "https://www.lemonde.fr/international/",
+        "ONU Info": "https://news.un.org/fr/",
+        "BBC Afrique": "https://www.bbc.com/afrique",
     },
 }
 
@@ -85,6 +94,9 @@ SITE_FILTER = {
     "Le Monde Décodeurs": "lemonde.fr/les-decodeurs",
     "CheckNews (Libé)": "liberation.fr/checknews",
     "Les Surligneurs": "lessurligneurs.eu",
+    "Hoaxbuster": "hoaxbuster.com",
+    "Les observateurs": "observers.france24.com",
+    "Vrai ou faux (France info)": "franceinfo.fr/vrai-ou-fake",
 }
 
 
@@ -558,8 +570,10 @@ with tab1:
             if name in SITE_FILTER:
                 q_site = quote_plus(f"{kw} site:{SITE_FILTER[name]}")
                 cols[i].link_button(name, f"https://search.brave.com/search?q={q_site}")
+            elif base_url.endswith("=") or base_url.endswith("?"):
+                cols[i].link_button(name, f"{base_url}{encoded_kw}")      # adresse de recherche
             else:
-                cols[i].link_button(name, f"{base_url}{encoded_kw}")
+                cols[i].link_button(name, base_url)                       # page d'accueil : lien tel quel
         if any(n in SITE_FILTER for n in sources_cat):
             st.caption("🔎 Ces boutons lancent une recherche (moteur Brave) limitée au site choisi, avec les mots-clés "
                        "ci-dessus. Pas de résultat ? Réduisez les mots-clés à 2 ou 3.")
