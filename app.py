@@ -77,6 +77,17 @@ SOURCES = {
     },
 }
 
+# Sites de vérification : leur moteur de recherche interne ne répond pas fiablement à un lien
+# (formats d'adresse variables, recherche gérée par JavaScript). On les interroge donc via
+# une recherche Google limitée au site (« site: »). Clé = nom du bouton dans SOURCES.
+SITE_FILTER = {
+    "AFP Factuel": "factuel.afp.com",
+    "Le Monde Décodeurs": "lemonde.fr/les-decodeurs",
+    "CheckNews (Libé)": "liberation.fr/checknews",
+    "Les Surligneurs": "lessurligneurs.eu",
+}
+
+
 # Mots-clés courts → modèle léger ; questions complexes → modèle lourd
 MODEL_SIMPLE = "openai/gpt-oss-20b"
 MODEL_FULL   = "openai/gpt-oss-120b"
@@ -544,11 +555,18 @@ with tab1:
         sources_cat = SOURCES[st.session_state.cat]
         cols = st.columns(len(sources_cat))
         for i, (name, base_url) in enumerate(sources_cat.items()):
-            cols[i].link_button(name, f"{base_url}{encoded_kw}")
+            if name in SITE_FILTER:
+                q_site = quote_plus(f"{kw} site:{SITE_FILTER[name]}")
+                cols[i].link_button(name, f"https://www.google.com/search?q={q_site}&udm=14")
+            else:
+                cols[i].link_button(name, f"{base_url}{encoded_kw}")
+        if any(n in SITE_FILTER for n in sources_cat):
+            st.caption("🔎 Ces boutons lancent une recherche Google limitée au site choisi, avec les mots-clés "
+                       "ci-dessus. Pas de résultat ? Réduisez les mots-clés à 2 ou 3.")
 
         # Recherche groupée : une seule requête dans plusieurs sites de vérification
         # (même méthode que « Info ou intox ? » : onglet Web de Google, « site: » reliés par OR, sans parenthèses)
-        FACT_SITES = ["factuel.afp.com", "lemonde.fr", "francetvinfo.fr", "liberation.fr",
+        FACT_SITES = ["factuel.afp.com", "lemonde.fr", "francetvinfo.fr", "franceinfo.fr", "liberation.fr",
                       "lessurligneurs.eu", "observers.france24.com", "20minutes.fr", "tf1info.fr"]
         q_group = quote_plus(kw + " " + " OR ".join(f"site:{d}" for d in FACT_SITES))
         st.link_button(

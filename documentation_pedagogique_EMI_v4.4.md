@@ -536,6 +536,11 @@ encoded_kw = quote_plus(kw)
 > « arrestation neveu Emmanuel Macron Burkina Faso ». L'utilisateur peut **modifier** ces
 > mots-clés dans le champ avant de cliquer. `quote_plus()` encode correctement les caractères
 > spéciaux. Les moteurs généralistes (DuckDuckGo, Qwant, Brave) reçoivent la phrase entière.
+> **Sites de la catégorie « Fact-checking »** (AFP Factuel, Le Monde Décodeurs, CheckNews,
+> Les Surligneurs) : leur moteur de recherche interne ne répondait pas à un simple lien. Les
+> boutons lancent donc une recherche Google limitée au site (`site:domaine`), définie dans le
+> dictionnaire `SITE_FILTER` (en haut du fichier). Pour ajouter un site : une ligne
+> `"Nom du bouton": "domaine.fr"`.
 > Un bouton « Chercher dans les sites de vérification » lance une seule recherche Google
 > (`site:` reliés par `OR`, onglet Web) ; la liste est dans `FACT_SITES`.
 
