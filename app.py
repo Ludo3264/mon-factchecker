@@ -145,9 +145,9 @@ ne pas plus en dans sur sous avec sans pour par il elle ils elles on je tu nous 
 depuis cela ça c qu s n m t j""".split())
 
 
-def extract_keywords(query: str, max_words: int = 6) -> str:
+def extract_keywords(query: str, max_words: int = 4) -> str:
     """
-    Réduit une phrase à 3-6 mots utiles pour les moteurs de recherche des sites
+    Réduit une phrase à 3-4 mots utiles pour les moteurs de recherche des sites
     de vérification (qui cherchent TOUS les mots : une phrase entière ne renvoie rien).
     Priorité aux noms propres, sigles et nombres, puis aux mots les plus longs.
     """
@@ -547,7 +547,7 @@ with tab1:
             "🔎 Mots-clés utilisés pour les recherches (modifiables)",
             key="kw_input",
             help="Les sites de vérification cherchent TOUS les mots : une phrase entière ne renvoie "
-                 "souvent rien. 3 à 6 mots-clés (noms propres, sujet) donnent de meilleurs résultats.",
+                 "souvent rien. 3 à 4 mots-clés (noms propres, sujet) donnent de meilleurs résultats.",
         )
         kw = kw.strip() or extract_keywords(st.session_state.user_input)
         encoded_kw = quote_plus(kw)                              # mots-clés → sites de vérification
