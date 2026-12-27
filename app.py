@@ -79,7 +79,7 @@ SOURCES = {
 
 # Sites de vérification : leur moteur de recherche interne ne répond pas fiablement à un lien
 # (formats d'adresse variables, recherche gérée par JavaScript). On les interroge donc via
-# une recherche Google limitée au site (« site: »). Clé = nom du bouton dans SOURCES.
+# une recherche Brave limitée au site (« site: »). Clé = nom du bouton dans SOURCES.
 SITE_FILTER = {
     "AFP Factuel": "factuel.afp.com",
     "Le Monde Décodeurs": "lemonde.fr/les-decodeurs",
@@ -145,9 +145,9 @@ ne pas plus en dans sur sous avec sans pour par il elle ils elles on je tu nous 
 depuis cela ça c qu s n m t j""".split())
 
 
-def extract_keywords(query: str, max_words: int = 4) -> str:
+def extract_keywords(query: str, max_words: int = 5) -> str:
     """
-    Réduit une phrase à 3-4 mots utiles pour les moteurs de recherche des sites
+    Réduit une phrase à 3-5 mots utiles pour les moteurs de recherche des sites
     de vérification (qui cherchent TOUS les mots : une phrase entière ne renvoie rien).
     Priorité aux noms propres, sigles et nombres, puis aux mots les plus longs.
     """
@@ -157,7 +157,7 @@ def extract_keywords(query: str, max_words: int = 4) -> str:
         low = tok.lower()
         if low in _STOP_FR or low in seen:
             continue
-        if not (len(tok) >= 3 or (tok.isupper() and len(tok) >= 2)):
+        if not (len(tok) >= 3 or (len(tok) >= 2 and (tok.isupper() or tok.isdigit()))):
             continue
         seen.add(low)
         proper = (tok[0].isupper() and i > 0) or tok.isupper() or tok.isdigit()
@@ -547,7 +547,7 @@ with tab1:
             "🔎 Mots-clés utilisés pour les recherches (modifiables)",
             key="kw_input",
             help="Les sites de vérification cherchent TOUS les mots : une phrase entière ne renvoie "
-                 "souvent rien. 3 à 4 mots-clés (noms propres, sujet) donnent de meilleurs résultats.",
+                 "souvent rien. 3 à 5 mots-clés (noms propres, sujet) donnent de meilleurs résultats.",
         )
         kw = kw.strip() or extract_keywords(st.session_state.user_input)
         encoded_kw = quote_plus(kw)                              # mots-clés → sites de vérification
@@ -557,11 +557,11 @@ with tab1:
         for i, (name, base_url) in enumerate(sources_cat.items()):
             if name in SITE_FILTER:
                 q_site = quote_plus(f"{kw} site:{SITE_FILTER[name]}")
-                cols[i].link_button(name, f"https://www.google.com/search?q={q_site}&udm=14")
+                cols[i].link_button(name, f"https://search.brave.com/search?q={q_site}")
             else:
                 cols[i].link_button(name, f"{base_url}{encoded_kw}")
         if any(n in SITE_FILTER for n in sources_cat):
-            st.caption("🔎 Ces boutons lancent une recherche Google limitée au site choisi, avec les mots-clés "
+            st.caption("🔎 Ces boutons lancent une recherche (moteur Brave) limitée au site choisi, avec les mots-clés "
                        "ci-dessus. Pas de résultat ? Réduisez les mots-clés à 2 ou 3.")
 
         # Recherche groupée : une seule requête dans plusieurs sites de vérification

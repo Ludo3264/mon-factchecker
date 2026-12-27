@@ -530,7 +530,7 @@ encoded_kw = quote_plus(kw)
 > **Le problème** : les boutons de sources recevaient la phrase entière, sans encoder les
 > apostrophes ni les accents. Les sites de vérification cherchent **tous** les mots à la fois :
 > une phrase entière ne renvoie presque jamais de résultat.
-> **La correction** : `extract_keywords()` garde 3 à 6 mots utiles (noms propres, sigles,
+> **La correction** : `extract_keywords()` garde 3 à 5 mots utiles (noms propres, sigles,
 > nombres, puis mots les plus longs) et supprime les mots vides. Exemple :
 > « L'arrestation du neveu d'Emmanuel Macron au Burkina Faso » devient
 > « arrestation neveu Emmanuel Macron Burkina Faso ». L'utilisateur peut **modifier** ces
@@ -538,7 +538,8 @@ encoded_kw = quote_plus(kw)
 > spéciaux. Les moteurs généralistes (DuckDuckGo, Qwant, Brave) reçoivent la phrase entière.
 > **Sites de la catégorie « Fact-checking »** (AFP Factuel, Le Monde Décodeurs, CheckNews,
 > Les Surligneurs) : leur moteur de recherche interne ne répondait pas à un simple lien. Les
-> boutons lancent donc une recherche Google limitée au site (`site:domaine`), définie dans le
+> boutons lancent donc une recherche **Brave** limitée au site (`site:domaine`) — testée sur CheckNews
+> et Les Surligneurs, alors que Google n'indexait pas bien l'article récent de Libération —, définie dans le
 > dictionnaire `SITE_FILTER` (en haut du fichier). Pour ajouter un site : une ligne
 > `"Nom du bouton": "domaine.fr"`.
 > Un bouton « Chercher dans les sites de vérification » lance une seule recherche Google
