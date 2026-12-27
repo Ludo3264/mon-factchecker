@@ -576,15 +576,29 @@ with tab1:
                    "Libération (CheckNews), Les Surligneurs, Les Observateurs de France 24, 20 Minutes, TF1 Info.")
         st.markdown("**Ou site par site :**")
         sources_cat = SOURCES[st.session_state.cat]
-        cols = st.columns(len(sources_cat))
-        for i, (name, base_url) in enumerate(sources_cat.items()):
+        chips = []
+        for name, base_url in sources_cat.items():
             if name in SITE_FILTER:
                 q_site = quote_plus(f"{kw} site:{SITE_FILTER[name]}")
-                cols[i].link_button(name, f"https://search.brave.com/search?q={q_site}")
+                url = f"https://search.brave.com/search?q={q_site}"
             elif base_url.endswith("=") or base_url.endswith("?"):
-                cols[i].link_button(name, f"{base_url}{encoded_kw}")      # adresse de recherche
+                url = f"{base_url}{encoded_kw}"      # adresse de recherche
             else:
-                cols[i].link_button(name, base_url)                       # page d'accueil : lien tel quel
+                url = base_url                        # page d'accueil : lien tel quel
+            chips.append(
+                f'<a href="{_html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">'
+                f'{_html.escape(name)}</a>'
+            )
+        st.markdown(
+            """<style>
+            .src-row{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;padding:4px 2px 10px;
+                     -webkit-overflow-scrolling:touch;scrollbar-width:thin;}
+            .src-row a{flex:0 0 auto;white-space:nowrap;padding:8px 14px;border:1px solid rgba(128,128,128,.45);
+                       border-radius:8px;text-decoration:none;color:inherit;font-size:.9rem;}
+            .src-row a:hover{border-color:#ff4b4b;color:#ff4b4b;}
+            </style><div class="src-row">""" + "".join(chips) + "</div>",
+            unsafe_allow_html=True,
+        )
         if any(n in SITE_FILTER for n in sources_cat):
             st.caption("🔎 Ces boutons lancent une recherche (moteur Brave) limitée au site choisi, avec les mots-clés "
                        "ci-dessus. Pas de résultat ? Réduisez les mots-clés à 2 ou 3.")
